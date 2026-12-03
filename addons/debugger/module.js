@@ -320,12 +320,14 @@ export const isThreadStopped = (thread) => {
   return false;
 };
 
+export const getBlock = (target, id) => target.blocks.getBlock(id) || vm.runtime.flyoutBlocks.getBlock(id);
+
 const canDeleteThreadBeforeEndOfTick = (thread) => {
   if (!isThreadStopped(thread)) {
     // it is still running
     return false;
   }
-  const hatBlock = thread.target?.blocks?._blocks?.[thread.topBlock];
+  const hatBlock = getBlock(thread.target, thread.topBlock);
   const hatInfo = vm.runtime._hats[hatBlock?.opcode];
   if (hatInfo?.restartExistingThreads) {
     // it might be restarted in-place by a broadcast block or something

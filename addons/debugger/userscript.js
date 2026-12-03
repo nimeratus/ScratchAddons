@@ -1,4 +1,4 @@
-import { isPaused, setPaused, onPauseChanged, setup } from "./module.js";
+import { isPaused, setPaused, onPauseChanged, setup, getBlock } from "./module.js";
 import createLogsTab from "./logs.js";
 import createThreadsTab from "./threads.js";
 import createPerformanceTab from "./performance.js";
@@ -280,8 +280,6 @@ export default async function ({ addon, console, msg }) {
   const addAfterStepCallback = (cb) => {
     afterStepCallbacks.push(cb);
   };
-
-  const getBlock = (target, id) => target.blocks.getBlock(id) || vm.runtime.flyoutBlocks.getBlock(id);
 
   const getTargetInfoById = (id) => {
     const target = vm.runtime.getTargetById(id);
