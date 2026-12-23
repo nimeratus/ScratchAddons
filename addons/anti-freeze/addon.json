@@ -1,0 +1,39 @@
+{
+  "name": "Anti-freeze",
+  "description": "Prevents certain scripts from freezing the tab, by repeatedly pausing the project.",
+  "info": [],
+  "credits": [
+    {
+      "name": "Jeffalo"
+    },
+    {
+      "name": "GarboMuffin"
+    },
+    {
+      "name": "nimeratus"
+    }
+  ],
+  "dynamicEnable": true,
+  "dynamicDisable": true,
+  "versionAdded": "1.3.0",
+  "userscripts": [
+    {
+      "url": "userscript.js",
+      "matches": ["projects", "projectEmbeds"]
+    }
+  ],
+  "userstyles": [],
+  "settings": [
+    {
+      "name": "Timeout (seconds)",
+      "description": "Time after which the project is paused and resumed. Actual time until paused can be larger by 0.5 seconds",
+      "id": "anti_freeze_timeout",
+      "type": "float",
+      "default": 0.2,
+      "dynamic": true
+    }
+  ],
+  "tags": ["player", "recommended"],
+  "libraries": ["scratch-vm"],
+  "enabledByDefault": true
+}
