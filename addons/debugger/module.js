@@ -105,6 +105,8 @@ const stepUnsteppedThreads = (lastSteppedThread) => {
   const threads = getSteppingThreads();
   const startingIndex = getThreadIndex(lastSteppedThread);
   if (startingIndex !== -1) {
+    // prevent the anti-freeze addon from thinking that a lot of time has passed
+    eventTarget.dispatchEvent(new CustomEvent("antifreezereset"));
     for (let i = startingIndex; i < threads.length; i++) {
       const thread = threads[i];
       const status = thread.status;
@@ -196,6 +198,10 @@ export const onSingleStep = (listener) => {
   eventTarget.addEventListener("step", listener);
 };
 
+export const addAntiFreezeResetCallback = (listener) => {
+  eventTarget.addEventListener("antifreezereset", listener);
+};
+
 export const getRunningThread = () => steppingThread;
 
 // A modified version of this function
@@ -247,6 +253,8 @@ const singleStepThread = (thread) => {
       if (thread.warpTimer) {
         thread.warpTimer.start();
       }
+      // Also prevent the anti-freeze addon from thinking this
+      eventTarget.dispatchEvent(new CustomEvent("antifreezereset"));
 
       try {
         vm.runtime.sequencer.stepThread(thread);

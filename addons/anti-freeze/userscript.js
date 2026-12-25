@@ -1,4 +1,4 @@
-import { setPaused, setup } from "../debugger/module.js";
+import { setPaused, setup, addAntiFreezeResetCallback } from "../debugger/module.js";
 
 // https://github.com/scratchfoundation/scratch-vm/blob/bb352913b57991713a5ccf0b611fda91056e14ec/src/engine/thread.js#L198
 const STATUS_RUNNING = 0;
@@ -19,6 +19,7 @@ export default async function ({ addon, console, msg }) {
   function resetTimeout() {
     timeout = Date.now() + addon.settings.get("anti_freeze_timeout") * 1000;
   }
+  addAntiFreezeResetCallback(resetTimeout);
 
   function interruptIfTimedOut() {
     if(addon.self.disabled) return;
@@ -30,7 +31,6 @@ export default async function ({ addon, console, msg }) {
       if(unpauserID) clearTimeout(unpauserID);
       unpauserID = setTimeout(function() {
         unpauserID = null;
-        resetTimeout();
         setPaused(false, {hidden: true});
       }, 0);
     }
