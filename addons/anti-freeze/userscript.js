@@ -12,28 +12,30 @@ export default async function ({ addon, console, msg }) {
 
   let vm = addon.tab.traps.vm;
 
-  let timeout = 0;
+  let timeoutTime = 0;
+  let didTimeOut = false;
 
   let unpauserID = null;
 
   function resetTimeout() {
-    timeout = Date.now() + addon.settings.get("anti_freeze_timeout") * 1000;
+    timeoutTime = Date.now() + addon.settings.get("anti_freeze_timeout") * 1000;
+    didTimeOut = false;
   }
   addAntiFreezeResetCallback(resetTimeout);
 
-  function interruptIfTimedOut() {
+  function checkIfTimedOut() {
+    if(Date.now() > timeoutTime) didTimeOut = true;
+  }
+  function interrupt() {
     if(addon.self.disabled) return;
 
-    const now = Date.now();
-    if(now > timeout) {
-      setPaused(true, {hidden: true});
+    setPaused(true, {hidden: true});
 
-      if(unpauserID) clearTimeout(unpauserID);
-      unpauserID = setTimeout(function() {
-        unpauserID = null;
-        setPaused(false, {hidden: true});
-      }, 0);
-    }
+    if(unpauserID) clearTimeout(unpauserID);
+    unpauserID = setTimeout(function() {
+      unpauserID = null;
+      setPaused(false, {hidden: true});
+    }, 0);
   }
 
   let originalStepThreads = vm.runtime.sequencer.stepThreads;
@@ -44,13 +46,16 @@ export default async function ({ addon, console, msg }) {
 
   let originalStepThread = vm.runtime.sequencer.stepThread;
   vm.runtime.sequencer.stepThread = function(...args) {
-    interruptIfTimedOut();
+    if(didTimeOut) interrupt();
     const thread = args[0];
     if(thread.status === STATUS_PROMISE_WAIT) {
       // if it became paused, cancel stepping the thread
       return;
     }
     originalStepThread.apply(this, args);
+    // check this at the end so that always at least 1 thread is processed,
+    // even if paused in browser devtools between the reset and the stepThread call
+    checkIfTimedOut();
   };
 
   let originalStepToProcedure = vm.runtime.sequencer.stepToProcedure;
@@ -59,7 +64,8 @@ export default async function ({ addon, console, msg }) {
     const thread = args[0];
     if(thread.status === STATUS_RUNNING) {
       // only try to pause when it doesn't yield, as resuming will start with this thread
-      interruptIfTimedOut();
+      checkIfTimedOut();
+      if(didTimeOut) interrupt();
     }
   };
 }
