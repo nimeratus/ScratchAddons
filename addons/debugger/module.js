@@ -157,8 +157,8 @@ export const setPaused = (_paused, {hidden = false} = {}) => {
     }
 
     const activeThread = vm.runtime.sequencer.activeThread;
-    if (activeThread) {
-      setSteppingThread(activeThread);
+    if (activeThread && didChange) {
+      setSteppingThread(findNewSteppingThread(getThreadIndex(activeThread)));
       eventTarget.dispatchEvent(new CustomEvent("step"));
     }
   }
