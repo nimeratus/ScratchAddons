@@ -8,6 +8,7 @@ const STATUS_DONE = 4;
 let vm;
 
 let paused = false;
+let pausedVisibly = false;
 let pausedThreadState = new WeakMap();
 let pauseNewThreads = false;
 let blocksAreRunning = false;
@@ -23,7 +24,7 @@ const eventTarget = new EventTarget();
 
 let audioContextStateChange = Promise.resolve();
 
-export const isPaused = () => paused;
+export const isPaused = () => pausedVisibly;
 
 const pauseThread = (thread) => {
   if (thread.updateMonitor) {
@@ -120,10 +121,16 @@ const stepUnsteppedThreads = (lastSteppedThread) => {
   }
 };
 
-export const setPaused = (_paused) => {
+export const setPaused = (_paused, {hidden = false} = {}) => {
+  // Don't unpause a visible pause when trying to undo a hidden pause
+  if(hidden && !_paused && pausedVisibly) return;
+
   const didChange = paused !== _paused;
-  if (didChange) {
-    paused = _paused;
+  paused = _paused;
+
+  const didChangeVisibly = !hidden && pausedVisibly !== _paused;
+  if (didChangeVisibly) {
+    pausedVisibly = _paused;
     eventTarget.dispatchEvent(new CustomEvent("change"));
   }
 
@@ -182,7 +189,7 @@ export const setPaused = (_paused) => {
 };
 
 export const onPauseChanged = (listener) => {
-  eventTarget.addEventListener("change", () => listener(paused));
+  eventTarget.addEventListener("change", () => listener(pausedVisibly));
 };
 
 export const onSingleStep = (listener) => {
@@ -444,7 +451,7 @@ export const setup = (addon) => {
 
   const originalStepThreads = vm.runtime.sequencer.stepThreads;
   vm.runtime.sequencer.stepThreads = function () {
-    if (isPaused()) {
+    if (paused) {
       for (const thread of this.runtime.threads) {
         if (deletedClones.has(thread.target) && isThreadStopped(thread)) {
           // if it belongs to a deleted target, let it get deleted
@@ -527,7 +534,7 @@ export const setup = (addon) => {
   const originalGetMonitorThreadCount = vm.runtime._getMonitorThreadCount;
   vm.runtime._getMonitorThreadCount = function (threads) {
     let count = originalGetMonitorThreadCount.call(this, threads);
-    if (paused) {
+    if (isPaused()) {
       for (const thread of threads) {
         if (pausedThreadState.has(thread)) {
           count++;

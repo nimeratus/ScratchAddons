@@ -25,13 +25,13 @@ export default async function ({ addon, console, msg }) {
 
     const now = Date.now();
     if(now > timeout) {
-      setPaused(true);
+      setPaused(true, {hidden: true});
 
       if(unpauserID) clearTimeout(unpauserID);
       unpauserID = setTimeout(function() {
         unpauserID = null;
         resetTimeout();
-        setPaused(false);
+        setPaused(false, {hidden: true});
       }, 0);
     }
   }
