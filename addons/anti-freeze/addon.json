@@ -22,15 +22,19 @@
       "matches": ["projects", "projectEmbeds"]
     }
   ],
-  "userstyles": [],
+  "userstyles": [
+    {
+      "url": "styles.css",
+      "matches": ["projects", "projectEmbeds"]
+    }
+  ],
   "settings": [
     {
       "name": "Timeout (seconds)",
       "description": "Time after which the project is paused and resumed. Actual time until paused can be larger by 0.5 seconds",
       "id": "anti_freeze_timeout",
-      "type": "float",
-      "default": 0.2,
-      "dynamic": true
+      "type": "positive_integer",
+      "default": 5
     }
   ],
   "tags": ["player", "recommended"],

@@ -1,0 +1,4 @@
+.sa-project-interrupted [class*=stage-canvas-wrapper] {
+    cursor: wait;
+    filter: brightness(0.7);
+}

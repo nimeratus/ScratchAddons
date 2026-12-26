@@ -26,15 +26,17 @@ export default async function ({ addon, console, msg }) {
   function checkIfTimedOut() {
     if(Date.now() > timeoutTime) didTimeOut = true;
   }
-  function interrupt() {
-    if(addon.self.disabled) return;
+  function interruptIfTimeoutFlagSet() {
+    if(addon.self.disabled || !didTimeOut) return;
 
+    document.body.classList.add("sa-project-interrupted");
     setPaused(true, {hidden: true});
 
     if(unpauserID) clearTimeout(unpauserID);
     unpauserID = setTimeout(function() {
       unpauserID = null;
       setPaused(false, {hidden: true});
+      if(!didTimeOut) document.body.classList.remove("sa-project-interrupted");
     }, 0);
   }
 
@@ -46,7 +48,7 @@ export default async function ({ addon, console, msg }) {
 
   let originalStepThread = vm.runtime.sequencer.stepThread;
   vm.runtime.sequencer.stepThread = function(...args) {
-    if(didTimeOut) interrupt();
+    interruptIfTimeoutFlagSet();
     const thread = args[0];
     if(thread.status === STATUS_PROMISE_WAIT) {
       // if it became paused, cancel stepping the thread
@@ -65,7 +67,7 @@ export default async function ({ addon, console, msg }) {
     if(thread.status === STATUS_RUNNING) {
       // only try to pause when it doesn't yield, as resuming will start with this thread
       checkIfTimedOut();
-      if(didTimeOut) interrupt();
+      interruptIfTimeoutFlagSet();
     }
   };
 }
